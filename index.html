@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AEGIS SOC — AI Security Operations Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg:        #020810;
+  --bg2:       #050f1a;
+  --bg3:       #071525;
+  --panel:     #0a1e30;
+  --panel2:    #0e2640;
+  --border:    #0d3a5c;
+  --border2:   #1a5278;
+  --cyan:      #00e5ff;
+  --cyan2:     #00b8d4;
+  --green:     #00ff88;
+  --green2:    #00c968;
+  --yellow:    #ffd740;
+  --orange:    #ff9100;
+  --red:       #ff1744;
+  --red2:      #d50000;
+  --purple:    #aa00ff;
+  --text:      #c8dde9;
+  --text2:     #7fb3cc;
+  --text3:     #3d6d8a;
+  --mono:      'Share Tech Mono', monospace;
+  --head:      'Exo 2', sans-serif;
+  --body:      'Rajdhani', sans-serif;
+  --glow-c:    0 0 8px #00e5ff80, 0 0 20px #00e5ff30;
+  --glow-g:    0 0 8px #00ff8880, 0 0 20px #00ff8830;
+  --glow-r:    0 0 8px #ff174480, 0 0 20px #ff174430;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--body);overflow-x:hidden}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.015) 2px,rgba(0,229,255,.015) 4px);
+  pointer-events:none;z-index:9999
+}
+
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 24px;
+  background:linear-gradient(90deg,#020810 0%,#071525 50%,#020810 100%);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px}
+.logo-icon svg{width:36px;height:36px}
+.logo-text{font-family:var(--head);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--cyan);text-shadow:var(--glow-c)}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:3px;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:20px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:var(--glow-g);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-text{font-family:var(--mono);font-size:11px;color:var(--green)}
+.rate-badge{font-family:var(--mono);font-size:10px;color:var(--text3);background:var(--panel);border:1px solid var(--border);padding:3px 8px;border-radius:3px}
+
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 57px)}
+
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px 0;display:flex;flex-direction:column}
+.nav-section{padding:8px 16px 4px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:3px;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;transition:.2s;
+  font-family:var(--body);font-size:14px;font-weight:500;color:var(--text2);
+  border-left:3px solid transparent
+}
+.nav-item:hover{background:var(--panel);color:var(--cyan)}
+.nav-item.active{background:var(--panel);color:var(--cyan);border-left-color:var(--cyan);text-shadow:var(--glow-c)}
+.nav-icon{width:16px;text-align:center;font-size:15px}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-family:var(--mono);font-size:9px;padding:2px 5px;border-radius:2px;min-width:18px;text-align:center}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+.backend-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--cyan);font-family:var(--mono);font-size:10px;padding:6px 8px;border-radius:3px;outline:none}
+.backend-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:5px}
+.backend-status{font-family:var(--mono);font-size:8px;color:var(--text3);margin-top:4px;text-align:center}
+
+.main{padding:20px;overflow-y:auto}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:16px;margin-bottom:16px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.card.red::before{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.card.green::before{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.card.yellow::before{background:linear-gradient(90deg,transparent,var(--yellow),transparent)}
+.card.purple::before{background:linear-gradient(90deg,transparent,var(--purple),transparent)}
+.card-title{font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:3px;color:var(--text3);text-transform:uppercase;margin-bottom:12px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:14px;text-align:center}
+.kpi-value{font-family:var(--head);font-size:28px;font-weight:800;color:var(--cyan);text-shadow:var(--glow-c);line-height:1}
+.kpi-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:5px}
+.kpi.red .kpi-value{color:var(--red);text-shadow:var(--glow-r)}
+.kpi.green .kpi-value{color:var(--green);text-shadow:var(--glow-g)}
+.kpi.yellow .kpi-value{color:var(--yellow)}
+
+.log-area{
+  width:100%;min-height:180px;max-height:280px;
+  background:var(--bg3);border:1px solid var(--border);
+  color:#a0d4e8;font-family:var(--mono);font-size:11px;line-height:1.6;
+  padding:12px;border-radius:3px;resize:vertical;outline:none
+}
+.log-area:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,229,255,.1)}
+
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 20px;border:none;border-radius:3px;cursor:pointer;
+  font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:1px;
+  transition:.2s;text-transform:uppercase
+}
+.btn-primary{background:linear-gradient(135deg,#004d70,#006e9f);color:var(--cyan);border:1px solid var(--cyan2)}
+.btn-primary:hover{background:linear-gradient(135deg,#005f8a,#0087c1);box-shadow:var(--glow-c)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-danger{background:linear-gradient(135deg,#4a0010,#7a0020);color:var(--red);border:1px solid var(--red)}
+.btn-danger:hover{box-shadow:var(--glow-r)}
+.btn-success{background:linear-gradient(135deg,#003320,#004d30);color:var(--green);border:1px solid var(--green2)}
+.btn-sm{padding:5px 12px;font-size:11px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+
+.soc-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.level-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:14px;
+  text-align:center;position:relative;transition:.3s
+}
+.level-card.active{border-color:var(--cyan);background:var(--panel2)}
+.level-card.done{border-color:var(--green);background:rgba(0,255,136,.05)}
+.level-card.error-state{border-color:var(--red)}
+.level-badge{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--text3);margin-bottom:8px}
+.level-name{font-family:var(--body);font-size:12px;font-weight:600;color:var(--text2)}
+.level-status{font-family:var(--mono);font-size:9px;margin-top:6px}
+.level-spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;margin:6px auto 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.drop-zone{
+  border:2px dashed var(--border);border-radius:4px;padding:30px;text-align:center;
+  cursor:pointer;transition:.2s;margin-bottom:12px
+}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--cyan);background:rgba(0,229,255,.04)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-family:var(--body);font-size:13px}
+th{text-align:left;padding:8px 12px;font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3)}
+td{padding:9px 12px;border-bottom:1px solid var(--border2)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:2px;font-family:var(--mono);font-size:9px;letter-spacing:1px;font-weight:700}
+.badge-critical{background:rgba(255,23,68,.2);color:var(--red);border:1px solid var(--red)}
+.badge-high{background:rgba(255,145,0,.2);color:var(--orange);border:1px solid var(--orange)}
+.badge-medium{background:rgba(255,215,64,.2);color:var(--yellow);border:1px solid var(--yellow)}
+.badge-low{background:rgba(0,255,136,.15);color:var(--green);border:1px solid var(--green2)}
+.badge-info{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid var(--cyan2)}
+
+.alert-card{
+  background:var(--bg3);border-left:3px solid var(--border);
+  border-radius:0 4px 4px 0;padding:12px;margin-bottom:8px
+}
+.alert-card.critical{border-left-color:var(--red)}
+.alert-card.high{border-left-color:var(--orange)}
+.alert-card.medium{border-left-color:var(--yellow)}
+.alert-card.low{border-left-color:var(--green)}
+.alert-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.alert-type{font-family:var(--body);font-weight:700;font-size:14px;color:var(--text)}
+.alert-desc{font-family:var(--body);font-size:13px;color:var(--text2)}
+.alert-meta{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px}
+
+.blocked-list{max-height:320px;overflow-y:auto}
+.blocked-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:12px
+}
+.blocked-item:hover{background:var(--panel2)}
+.blocked-ip{color:var(--red);flex:1;font-weight:700}
+.blocked-meta{color:var(--text3);font-size:10px;flex:2}
+.unblock-btn{background:none;border:1px solid var(--border);color:var(--text3);font-family:var(--mono);font-size:9px;padding:2px 8px;cursor:pointer;border-radius:2px}
+.unblock-btn:hover{border-color:var(--orange);color:var(--orange)}
+
+.result-section{margin-bottom:20px}
+.result-header{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:4px 4px 0 0;cursor:pointer;user-select:none
+}
+.result-header:hover{background:var(--panel2)}
+.result-title{font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:2px;color:var(--cyan)}
+.result-body{
+  background:var(--bg3);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 4px 4px;padding:16px;display:none
+}
+.result-body.open{display:block}
+.json-tree{
+  font-family:var(--mono);font-size:11px;line-height:1.7;
+  white-space:pre-wrap;word-break:break-all;
+  max-height:400px;overflow-y:auto;
+  background:var(--bg);padding:12px;border-radius:3px;
+  border:1px solid var(--border)
+}
+.json-key{color:var(--cyan2)}
+.json-str{color:#c8e6a0}
+.json-num{color:var(--yellow)}
+
+.error-box{background:rgba(255,23,68,.08);border:1px solid var(--red);border-radius:3px;padding:12px 16px;margin:10px 0;font-family:var(--mono);font-size:11px;color:var(--red)}
+.warn-box{background:rgba(255,215,64,.06);border:1px solid var(--yellow);border-radius:3px;padding:10px 14px;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--yellow)}
+.success-box{background:rgba(0,255,136,.06);border:1px solid var(--green2);border-radius:3px;padding:10px 14px;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--green)}
+.info-box{background:rgba(0,229,255,.05);border:1px solid var(--cyan2);border-radius:3px;padding:10px 14px;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--cyan)}
+
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filter-select{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--body);font-size:12px;padding:5px 10px;border-radius:3px}
+.filter-input{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 10px;border-radius:3px;width:160px}
+
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:1px;background:var(--border)}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-dot{position:absolute;left:-21px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:var(--glow-c);border:1px solid var(--bg)}
+.tl-dot.red{background:var(--red);box-shadow:var(--glow-r)}
+.tl-label{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:2px}
+.tl-text{font-family:var(--body);font-size:13px;color:var(--text2)}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .soc-levels{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 36 36" fill="none">
+        <polygon points="18,2 34,11 34,25 18,34 2,25 2,11" stroke="#00e5ff" stroke-width="1.5" fill="none" opacity=".6"/>
+        <polygon points="18,7 29,13 29,23 18,29 7,23 7,13" stroke="#00e5ff" stroke-width="1" fill="rgba(0,229,255,.05)"/>
+        <circle cx="18" cy="18" r="4" fill="#00e5ff" opacity=".9"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">AEGIS SOC</div>
+      <div class="logo-sub">AI Security Operations Center</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="status-dot"></span>
+    <span class="status-text" id="statusText">CONNECTING...</span>
+    <span class="rate-badge" id="rateBadge">API: --/14 rpm</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="nav-section">Operations</div>
+    <div class="nav-item active" onclick="switchTab('analyze')"><span class="nav-icon">⚡</span>Analyze Logs</div>
+    <div class="nav-item" onclick="switchTab('results')"><span class="nav-icon">🧠</span>AI Results<span class="nav-badge" id="resultsBadge" style="display:none">NEW</span></div>
+    <div class="nav-item" onclick="switchTab('alerts')"><span class="nav-icon">🚨</span>Alert Center<span class="nav-badge" id="alertsBadge">0</span></div>
+    <div class="nav-section">Defense</div>
+    <div class="nav-item" onclick="switchTab('blocking')"><span class="nav-icon">🛡️</span>IP Blocking<span class="nav-badge" id="blockBadge">0</span></div>
+    <div class="nav-item" onclick="switchTab('iocs')"><span class="nav-icon">🔍</span>IOC Hunter</div>
+    <div class="nav-section">Intelligence</div>
+    <div class="nav-item" onclick="switchTab('mitre')"><span class="nav-icon">🗺️</span>MITRE ATT&CK</div>
+    <div class="nav-item" onclick="switchTab('incident')"><span class="nav-icon">📋</span>Incident Report</div>
+    <div class="nav-item" onclick="switchTab('dashboard')"><span class="nav-icon">📊</span>SOC Dashboard</div>
+    <div class="sidebar-footer">
+      <div class="backend-label">BACKEND URL</div>
+      <input class="backend-input" id="backendInput" type="text" placeholder="http://localhost:5000" value="http://localhost:5000"/>
+      <div class="backend-status" id="backendStatus"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Analyze Tab -->
+    <div class="tab-content active" id="tab-analyze">
+      <div class="card">
+        <div class="card-title">▶ Multi-Level AI Analysis — All SOC Tiers</div>
+        <div class="soc-levels">
+          <div class="level-card" id="lvl-l1"><div class="level-badge">TIER 1</div><div class="level-name">Alert Triage</div><div class="level-status" id="lvl-l1-status">Standby</div></div>
+          <div class="level-card" id="lvl-l2"><div class="level-badge">TIER 2</div><div class="level-name">Deep Analysis</div><div class="level-status" id="lvl-l2-status">Standby</div></div>
+          <div class="level-card" id="lvl-l3"><div class="level-badge">TIER 3</div><div class="level-name">Incident Response</div><div class="level-status" id="lvl-l3-status">Standby</div></div>
+          <div class="level-card" id="lvl-mgr"><div class="level-badge">MANAGER</div><div class="level-name">SOC Summary</div><div class="level-status" id="lvl-mgr-status">Standby</div></div>
+        </div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div style="font-size:28px;margin-bottom:8px">📂</div>
+          <div class="drop-zone-text">Drop log file here or click to upload (Max 500KB)</div>
+          <input type="file" id="fileInput" style="display:none" accept=".log,.txt,.csv,.json" onchange="handleFileUpload(this)"/>
+        </div>
+        <textarea class="log-area" id="logInput" placeholder="Paste raw logs here..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="analyzeBtn" onclick="runFullAnalysis()"><span>⚡</span> Run Full SOC Analysis</button>
+          <button class="btn btn-primary" style="background:linear-gradient(135deg,#003020,#005040);color:var(--green);border-color:var(--green2)" onclick="runQuickTriage()"><span>⚡</span> Quick L1 Triage</button>
+          <button class="btn" style="background:var(--bg3);color:var(--text2)" onclick="loadSampleLogs()">📋 Load Sample Logs</button>
+          <button class="btn" style="background:var(--bg3);color:var(--text3)" onclick="clearLogs()">🗑 Clear</button>
+        </div>
+        <div id="analyzeMsg"></div>
+      </div>
+      <div class="card" id="parsePreview" style="display:none"><div class="card-title">L0 — Log Parser Preview</div><div id="parsePreviewBody"></div></div>
+    </div>
+
+    <!-- Results Tab -->
+    <div class="tab-content" id="tab-results">
+      <div id="resultsEmpty" style="text-align:center;padding:60px 0;color:var(--text3)">No analysis results yet. Run an analysis first.</div>
+      <div id="resultsContent" style="display:none">
+        <div class="result-section"><div class="result-header" onclick="toggleResult('r-l1')"><span>🔴</span><span class="result-title">L1 — ALERT TRIAGE</span><span class="result-badge" id="r-l1-badge"></span><span style="margin-left:auto">▼</span></div><div class="result-body" id="r-l1"><div id="r-l1-content"></div></div></div>
+        <div class="result-section"><div class="result-header" onclick="toggleResult('r-l2')"><span>🟠</span><span class="result-title">L2 — DEEP CORRELATION</span><span class="result-badge" id="r-l2-badge"></span><span style="margin-left:auto">▼</span></div><div class="result-body" id="r-l2"><div id="r-l2-content"></div></div></div>
+        <div class="result-section"><div class="result-header" onclick="toggleResult('r-l3')"><span>🟡</span><span class="result-title">L3 — INCIDENT RESPONSE</span><span class="result-badge" id="r-l3-badge"></span><span style="margin-left:auto">▼</span></div><div class="result-body" id="r-l3"><div id="r-l3-content"></div></div></div>
+        <div class="result-section"><div class="result-header" onclick="toggleResult('r-mgr')"><span>🟢</span><span class="result-title">SOC MANAGER — EXECUTIVE SUMMARY</span><span class="result-badge" id="r-mgr-badge"></span><span style="margin-left:auto">▼</span></div><div class="result-body" id="r-mgr"><div id="r-mgr-content"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Alerts Tab -->
+    <div class="tab-content" id="tab-alerts">
+      <div class="card">
+        <div class="card-title">🚨 Active Alerts</div>
+        <div class="filter-row">
+          <select class="filter-select" id="severityFilter" onchange="filterAlerts()"><option value="">All</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+          <input class="filter-input" id="ipFilter" placeholder="Filter by IP..." oninput="filterAlerts()"/>
+          <button class="btn btn-sm" onclick="clearAlerts()">Clear All</button>
+        </div>
+        <div id="alertsContainer"></div>
+      </div>
+    </div>
+
+    <!-- IP Blocking Tab -->
+    <div class="tab-content" id="tab-blocking">
+      <div class="card red">
+        <div class="card-title">🛡️ IP Block Management</div>
+        <div class="ip-input-row" style="display:flex;gap:8px;margin-bottom:12px">
+          <input class="backend-input" id="blockIpInput" placeholder="IP to block" style="flex:1"/>
+          <input class="backend-input" id="blockReasonInput" placeholder="Reason" style="flex:.7"/>
+          <button class="btn btn-danger" onclick="manualBlockIp()">🚫 Block</button>
+        </div>
+        <div id="blockMsg" style="display:none"></div>
+        <div class="blocked-list" id="blockedList"></div>
+        <div class="btn-row"><button class="btn btn-sm" onclick="refreshBlockedIps()">🔄 Refresh</button><button class="btn btn-sm" onclick="exportBlocklist()">📥 Export</button></div>
+      </div>
+    </div>
+
+    <!-- IOC Tab -->
+    <div class="tab-content" id="tab-iocs"><div class="card"><div class="card-title">🔍 IOC Hunter</div><div id="iocContent"></div></div></div>
+
+    <!-- MITRE Tab -->
+    <div class="tab-content" id="tab-mitre"><div class="card purple"><div class="card-title">🗺️ MITRE ATT&CK</div><div id="mitreContent"></div></div></div>
+
+    <!-- Incident Tab -->
+    <div class="tab-content" id="tab-incident"><div class="card yellow"><div class="card-title">📋 Incident Report</div><div id="incidentContent"></div></div></div>
+
+    <!-- Dashboard Tab -->
+    <div class="tab-content" id="tab-dashboard">
+      <div class="kpi-grid" id="dashKpis">
+        <div class="kpi"><div class="kpi-value" id="d-events">—</div><div class="kpi-label">Events</div></div>
+        <div class="kpi red"><div class="kpi-value" id="d-incidents">—</div><div class="kpi-label">Incidents</div></div>
+        <div class="kpi"><div class="kpi-value" id="d-blocked">—</div><div class="kpi-label">IPs Blocked</div></div>
+        <div class="kpi green"><div class="kpi-value" id="d-score">—</div><div class="kpi-label">SOC Score</div></div>
+        <div class="kpi yellow"><div class="kpi-value" id="d-risk">—</div><div class="kpi-label">Risk Score</div></div>
+        <div class="kpi"><div class="kpi-value" id="d-fp">—</div><div class="kpi-label">FP Rate</div></div>
+      </div>
+      <div class="card green"><div class="card-title">📊 Executive Brief</div><div id="execBrief"></div></div>
+      <div class="card"><div class="card-title">🔥 30-Day Recommendations</div><div id="recommendations"></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+    // 1. Configuration & Globals
+    let BACKEND = localStorage.getItem('backend') || 'http://localhost:5000';
+    let lastResult = null;
+    let allAlerts = [];
+    let blockedIps = {};
+    
+    // 2. Navigation
+    function switchTab(tab) {
+        // Hide all contents
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        // Deactivate all nav items
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        
+        // Activate target tab
+        const targetTab = document.getElementById('tab-' + tab);
+        if (targetTab) {
+            targetTab.classList.add('active');
+        }
+      
+        // Find the nav item that corresponds to this tab and make it active
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            // Safe check for onclick attribute
+            const onclickAttr = item.getAttribute('onclick');
+            if (onclickAttr && onclickAttr.includes(tab)) {
+                item.classList.add('active');
+            }
+        });
+      
+        if (tab === 'blocking') refreshBlockedIps();
+    }
+    
+    function toggleResult(id) { 
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('open'); 
+    }
+    
+    // 3. API Helper
+    async function apiCall(endpoint, method = 'GET', body = null) {
+        // Use the same key you set in your Python .env or environment
+        const MY_SOC_SECRET_KEY = "soc-frontend-access-123"; 
+
+        const headers = { 
+            'Content-Type': 'application/json',
+            'X-API-Key': MY_SOC_SECRET_KEY // This matches the backend requirement
+        };
+        
+        const opts = { method, headers };
+        if (body) opts.body = JSON.stringify(body);
+        
+        const resp = await fetch(BACKEND + endpoint, opts);
+        const data = await resp.json();
+        
+        if (!resp.ok) throw { status: resp.status, ...data };
+        return data;
+        }
+    
+    // 4. Sample Logs (CRITICAL FIX: Escaped the script tag)
+    const SAMPLE_LOGS = `192.168.1.105 - - [24/Mar/2026:09:00:01 +0000] "POST /login HTTP/1.1" 401 0
+    192.168.1.105 - - [24/Mar/2026:09:00:05 +0000] "POST /login HTTP/1.1" 401 0
+    10.0.0.77 - - [24/Mar/2026:09:01:00 +0000] "GET /search?q=test' UNION SELECT username,password FROM users-- HTTP/1.1" 200 5234
+    203.0.113.42 - - [24/Mar/2026:09:02:00 +0000] "GET /../../../etc/passwd HTTP/1.1" 200 1024
+    185.220.101.55 - - [24/Mar/2026:09:03:00 +0000] "GET /<script>alert(1)<\/script> HTTP/1.1" 400 0
+    45.33.32.156 - - [24/Mar/2026:09:06:00 +0000] "Failed password for root from 45.33.32.156"`;
+    
+    function loadSampleLogs() { 
+        const input = document.getElementById('logInput');
+        if (input) {
+            input.value = SAMPLE_LOGS; 
+            showMsg('analyzeMsg', 'info', 'Sample logs loaded.');
+        }
+    }
+    
+    function clearLogs() { 
+        document.getElementById('logInput').value = ''; 
+        document.getElementById('analyzeMsg').innerHTML = ''; 
+        const preview = document.getElementById('parsePreview');
+        if (preview) preview.style.display = 'none'; 
+    }
+    
+    // 5. File Upload & Drag-Drop
+    function handleFileUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        if (file.size > 512000) { 
+            showMsg('analyzeMsg', 'error', 'File too large (max 500KB)'); 
+            return; 
+        }
+        const reader = new FileReader();
+        reader.onload = e => { 
+            document.getElementById('logInput').value = e.target.result; 
+            showMsg('analyzeMsg', 'success', `Loaded ${file.name}`); 
+        };
+        reader.readAsText(file);
+    }
+    
+    const dz = document.getElementById('dropZone');
+    if (dz) {
+        dz.addEventListener('dragover', e => { 
+            e.preventDefault(); 
+            dz.classList.add('dragover'); 
+        });
+        dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+        dz.addEventListener('drop', e => {
+            e.preventDefault(); 
+            dz.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) { 
+                const fileInput = document.getElementById('fileInput');
+                fileInput.files = e.dataTransfer.files; 
+                handleFileUpload(fileInput); 
+            }
+        });
+    }
+    
+    async function refreshBlockedIps() {
+        const list = document.getElementById('blockedList');
+        if (!list) return;
+
+        try {
+            const data = await apiCall('/api/blocked-ips');
+
+            list.innerHTML = '';
+
+            const ips = data.blocked_ips || [];
+
+            if (ips.length === 0) {
+                list.innerHTML = '<div class="info-box">No blocked IPs</div>';
+                document.getElementById('blockBadge').textContent = '0';
+                return;
+            }
+
+            ips.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'blocked-item';
+
+                div.innerHTML = `
+                    <div class="blocked-ip">${item.ip}</div>
+                    <div class="blocked-meta">
+                        ${item.reason || 'N/A'} • ${item.blocked_at || ''}
+                    </div>
+                    <button class="unblock-btn" onclick="unblockIp('${item.ip}')">UNBLOCK</button>
+                `;
+
+                list.appendChild(div);
+            });
+
+            document.getElementById('blockBadge').textContent = ips.length;
+
+        } catch (err) {
+            list.innerHTML = '<div class="error-box">Failed to load block list</div>';
+        }
+    }
+    async function unblockIp(ip) {
+        try {
+            await apiCall('/api/unblock-ip', 'DELETE', { ip });
+            refreshBlockedIps();
+        } catch (err) {
+            alert('Failed to unblock IP');
+        }
+    }
+    // 6. Level Indicators
+    function setLevel(id, state, msg) {
+        const card = document.getElementById('lvl-' + id);
+        const status = document.getElementById('lvl-' + id + '-status');
+        if (!card || !status) return;
+    
+        card.className = 'level-card';
+        if (state === 'active') { 
+            card.classList.add('active'); 
+            status.innerHTML = '<div class="level-spinner"></div>'; 
+            status.style.color = 'var(--cyan)'; 
+        }
+        else if (state === 'done') { 
+            card.classList.add('done'); 
+            status.textContent = '✓ ' + (msg || 'Done'); 
+            status.style.color = 'var(--green)'; 
+        }
+        else if (state === 'error') { 
+            card.classList.add('error-state'); 
+            status.textContent = '✗ Error'; 
+            status.style.color = 'var(--red)'; 
+        }
+        else { 
+            status.textContent = msg || 'Standby'; 
+            status.style.color = 'var(--text3)'; 
+        }
+    }
+    
+    function resetLevels() { 
+        ['l1','l2','l3','mgr'].forEach(l => setLevel(l, 'standby')); 
+    }
+    
+    // 7. Main Analysis
+    async function runFullAnalysis() {
+        const logs = document.getElementById('logInput').value.trim();
+        if (!logs) { 
+            showMsg('analyzeMsg', 'error', 'Please paste logs or upload a file.'); 
+            return; 
+        }
+        
+        const btn = document.getElementById('analyzeBtn');
+        btn.disabled = true; 
+        btn.textContent = '⏳ Analyzing...';
+        resetLevels();
+        document.getElementById('analyzeMsg').innerHTML = '';
+        
+        // Check if function exists before calling
+        if (typeof showParsePreview === 'function') showParsePreview(logs);
+        
+        setLevel('l1', 'active');
+        
+        try {
+            const result = await apiCall('/api/analyze', 'POST', { logs });
+            lastResult = result;
+            
+            setLevel('l1', 'done', (result.l1_triage?.data?.alert_count || 0) + ' alerts');
+            setLevel('l2', result.l2_analysis?.error ? 'error' : 'done', 'Risk: ' + (result.l2_analysis?.data?.risk_score || 'N/A'));
+            setLevel('l3', result.l3_response?.error ? 'error' : 'done', result.l3_response?.data?.incident_classification?.severity || 'N/A');
+            setLevel('mgr', result.manager?.error ? 'error' : 'done', 'Complete');
+            
+            updateRateBadge(result.rate_stats);
+            if (result.errors?.length) showMsg('analyzeMsg', 'warn', 'Partial results: ' + result.errors.join(' | '));
+            else showMsg('analyzeMsg', 'success', `✅ Complete in ${result.duration_s}s. Auto-blocked: ${result.auto_blocks?.length || 0} IPs.`);
+            
+            // Tab Population
+            populateResults(result);
+            populateAlerts(result);
+            populateMitre(result);
+            populateIOCs(result);
+            populateIncident(result);
+            populateDashboard(result);
+            refreshBlockedIps();
+            document.getElementById('resultsBadge').style.display = 'inline';
+        } catch (err) {
+            resetLevels();
+            const msg = err.error || err.message || 'Unknown Error';
+            if (err.status === 429) showMsg('analyzeMsg', 'error', 'Rate limited. Wait 60 seconds.');
+            else if (String(msg).includes('quota')) showMsg('analyzeMsg', 'error', 'API quota exceeded.');
+            else if (String(msg).includes('Failed to fetch')) showMsg('analyzeMsg', 'error', 'Cannot connect to backend. Make sure the server is running on ' + BACKEND);
+            else showMsg('analyzeMsg', 'error', 'Error: ' + msg);
+            ['l1','l2','l3','mgr'].forEach(l => setLevel(l, 'error'));
+        }
+        btn.disabled = false; 
+        btn.innerHTML = '<span>⚡</span> Run Full SOC Analysis';
+    }
+    
+    // 8. Helpers & Initialization
+    function updateRateBadge(stats) { 
+        if (stats) document.getElementById('rateBadge').textContent = `API: ${stats.minute_used}/${stats.minute_limit} rpm | Day: ${stats.day_used}/${stats.day_limit}`; 
+    }
+    
+    function showMsg(id, type, msg) { 
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = type === 'error' ? 'error-box' : type === 'success' ? 'success-box' : 'info-box'; 
+        el.textContent = msg; 
+    }
+    
+    function escapeHtml(s) { 
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); 
+    }
+    
+    window.addEventListener('load', () => {
+        const backendInput = document.getElementById('backendInput');
+        const statusText = document.getElementById('statusText');
+        const backendStatus = document.getElementById('backendStatus');
+        const statusDot = document.querySelector('.status-dot');
+    
+        // Load saved backend URL
+        BACKEND = localStorage.getItem('backend') || 'http://localhost:5000';
+        if (backendInput) backendInput.value = BACKEND;
+    
+        const checkConnection = () => {
+            fetch(BACKEND + '/api/health')
+                .then(r => r.json())
+                .then(d => {
+                    statusText.textContent = 'ONLINE';
+                    backendStatus.textContent = '✅ Connected';
+                    backendStatus.style.color = 'var(--green)';
+                    statusDot.style.background = 'var(--green)';
+                    updateRateBadge(d.rate_stats);
+                })
+                .catch(() => {
+                    statusText.textContent = 'OFFLINE';
+                    backendStatus.textContent = '❌ Cannot connect';
+                    backendStatus.style.color = 'var(--red)';
+                    statusDot.style.background = 'var(--red)';
+                });
+        };
+    
+        if (backendInput) {
+            backendInput.addEventListener('input', (e) => { 
+                BACKEND = e.target.value; 
+                localStorage.setItem('backend', BACKEND);
+                checkConnection();
+            });
+        }
+        
+        checkConnection();
+        refreshBlockedIps();
+    });
+    </script>
+</body>
+</html>
